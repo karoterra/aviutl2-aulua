@@ -384,6 +384,20 @@ fn parse_built_select(
     Ok((name, LanguageUiMeta::Select { options }))
 }
 
+/// `--group:名前` / `--group@識別子:名前`（separatorも同様）のパラメータ部分を返す。
+/// 識別子付き形式はAviUtl2 v2.1.16で `--hide` の対象にできるよう追加された。
+fn group_or_separator_parameters<'a>(line: &'a str, directive: &str) -> Option<&'a str> {
+    let rest = line.strip_prefix("--")?.strip_prefix(directive)?;
+    if let Some(parameters) = rest.strip_prefix(':') {
+        return Some(parameters);
+    }
+    let (identifier, parameters) = rest.strip_prefix('@')?.split_once(':')?;
+    if identifier.is_empty() || identifier.chars().any(|ch| ch == ',' || ch.is_whitespace()) {
+        return None;
+    }
+    Some(parameters)
+}
+
 fn parse_group_or_separator(
     line: &str,
     line_number: usize,
@@ -392,27 +406,28 @@ fn parse_group_or_separator(
         return Ok(None);
     }
 
-    let (kind, original_name) = if let Some(parameters) = line.strip_prefix("--group:") {
-        (
-            LanguageUiKind::Group,
-            parameters.split(',').next().unwrap_or_default(),
-        )
-    } else if let Some(name) = line.strip_prefix("--separator:") {
-        (LanguageUiKind::Separator, name)
-    } else {
-        let identifier = built_directive_identifier(line);
-        if matches!(identifier, Some("group" | "separator")) {
-            return Err(LanguageUiExtractError::InvalidBuiltSyntax {
-                kind: if identifier == Some("group") {
-                    LanguageUiKind::Group
-                } else {
-                    LanguageUiKind::Separator
-                },
-                line_number,
-            });
-        }
-        return Ok(None);
-    };
+    let (kind, original_name) =
+        if let Some(parameters) = group_or_separator_parameters(line, "group") {
+            (
+                LanguageUiKind::Group,
+                parameters.split(',').next().unwrap_or_default(),
+            )
+        } else if let Some(name) = group_or_separator_parameters(line, "separator") {
+            (LanguageUiKind::Separator, name)
+        } else {
+            let identifier = built_directive_identifier(line);
+            if matches!(identifier, Some("group" | "separator")) {
+                return Err(LanguageUiExtractError::InvalidBuiltSyntax {
+                    kind: if identifier == Some("group") {
+                        LanguageUiKind::Group
+                    } else {
+                        LanguageUiKind::Separator
+                    },
+                    line_number,
+                });
+            }
+            return Ok(None);
+        };
 
     Ok(Some(LanguageUiItem {
         kind,
@@ -979,6 +994,26 @@ mod tests {
     }
 
     #[test]
+    fn extracts_group_and_separator_with_at_identifier() {
+        let body = concat!(
+            "--group@video_group:動画ファイル設定,true\n",
+            "--separator@name2:セパレータ\n",
+            "--group@layout:layout::Group,false\n",
+            "--group\n",
+        );
+
+        let items = extract_built(body).unwrap();
+
+        assert_eq!(items.len(), 3);
+        assert_eq!(items[0].kind, LanguageUiKind::Group);
+        assert_eq!(items[0].name.original, "動画ファイル設定");
+        assert_eq!(items[1].kind, LanguageUiKind::Separator);
+        assert_eq!(items[1].name.original, "セパレータ");
+        assert_eq!(items[2].name.original, "layout::Group");
+        assert_eq!(items[2].name.translation_key, "Group");
+    }
+
+    #[test]
     fn handles_lf_crlf_and_missing_trailing_newline() {
         let body = "--file@a:A\r\n--folder@b:B\n--separator:C";
 
@@ -1054,6 +1089,9 @@ mod tests {
             ("--track@:X,-1,1,0\n", LanguageUiKind::Track),
             ("--check@x:Check\n", LanguageUiKind::Check),
             ("--separator\n", LanguageUiKind::Separator),
+            ("--group@video_group\n", LanguageUiKind::Group),
+            ("--group@:Group,true\n", LanguageUiKind::Group),
+            ("--separator@name2\n", LanguageUiKind::Separator),
         ] {
             assert_eq!(
                 extract_built(body).unwrap_err(),

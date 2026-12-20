@@ -31,16 +31,16 @@ jobs:
 
     steps:
       - name: Checkout source code
-        uses: actions/checkout@v6
+        uses: actions/checkout@v6.1.0
 
       - name: Setup Rust
-        uses: actions-rust-lang/setup-rust-toolchain@v1
+        uses: actions-rust-lang/setup-rust-toolchain@v1.17.0
 
       - name: Build
         run: cargo build --release
 
       - name: Setup cargo-about
-        uses: jdx/mise-action@v5
+        uses: jdx/mise-action@v5.6.2
         with:
           install_args: github:EmbarkStudios/cargo-about
 
@@ -66,7 +66,7 @@ jobs:
         run: tar -czf ${{ matrix.archive }} -C release .
 
       - name: Upload artifact
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: release-assets-${{ matrix.name }}
           path: ${{ matrix.archive }}
@@ -79,7 +79,7 @@ jobs:
 
     steps:
       - name: Download artifacts
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@v8.0.2
         with:
           pattern: release-assets-*
           path: dist
@@ -89,7 +89,7 @@ jobs:
         run: ls -la dist
 
       - name: Create GitHub Release
-        uses: softprops/action-gh-release@v3
+        uses: softprops/action-gh-release@v3.1.0
         with:
           files: dist/*
           generate_release_notes: true

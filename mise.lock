@@ -4,6 +4,10 @@
 version = "0.13.14"
 backend = "cargo:cargo-edit"
 
+[[tools."cargo:mdbook-linkcheck2"]]
+version = "0.13.0"
+backend = "cargo:mdbook-linkcheck2"
+
 [[tools."github:EmbarkStudios/cargo-about"]]
 version = "0.9.3"
 backend = "github:EmbarkStudios/cargo-about"

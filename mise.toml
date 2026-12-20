@@ -3,6 +3,7 @@
 "github:rust-lang/mdBook" = "latest"
 "github:russellbanks/Komac" = "latest"
 "cargo:cargo-edit" = "latest"
+"cargo:mdbook-linkcheck2" = "latest"
 
 [settings]
 lockfile = true

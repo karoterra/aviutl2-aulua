@@ -56,10 +56,12 @@ jobs:
         with:
           toolchain: stable
 
-      - name: Setup mdBook
+      - name: Setup documentation tools
         uses: jdx/mise-action@v4
         with:
-          install_args: github:rust-lang/mdBook
+          install_args: >-
+            github:rust-lang/mdBook
+            cargo:mdbook-linkcheck2
 
       - name: Check documentation
         run: mise run docs:check

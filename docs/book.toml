@@ -11,5 +11,9 @@ additional-css = ["theme/codeblock-title.css"]
 
 [output.markdown]
 
+[output.linkcheck2]
+follow-web-links = false
+warning-policy = "error"
+
 [preprocessor.codeblock-title]
 command = "cargo run --quiet --locked --manifest-path ../tools/mdbook-codeblock-title/Cargo.toml --"

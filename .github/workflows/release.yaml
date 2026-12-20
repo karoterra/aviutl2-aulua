@@ -93,3 +93,12 @@ jobs:
         with:
           files: dist/*
           generate_release_notes: true
+
+  deploy-docs:
+    name: Deploy Documentation
+    needs: release
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/deploy-docs.yaml

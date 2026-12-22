@@ -63,25 +63,33 @@ on:
 jobs:
   check:
     runs-on: windows-latest
-    defaults:
-      run:
-        shell: bash
 
     steps:
       - name: Checkout source code
         uses: actions/checkout@v6
 
       - name: Setup aulua
+        shell: pwsh
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          tag=$(gh api repos/karoterra/aviutl2-aulua/releases/latest --jq '.tag_name')
-          archive="aulua-${tag}-windows-x64.zip"
-          mkdir -p aulua
-          gh release download -R karoterra/aviutl2-aulua $tag -p $archive -D aulua
-          unzip aulua/$archive -d aulua
-          echo `pwd`/aulua > $GITHUB_PATH
+          $tag = gh api repos/karoterra/aviutl2-aulua/releases/latest --jq '.tag_name'
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $archive = "aulua-${tag}-windows-x64.zip"
+          $dir = Join-Path $env:RUNNER_TEMP "aulua"
+          gh release download -R karoterra/aviutl2-aulua $tag -p $archive -D $dir
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Expand-Archive -LiteralPath (Join-Path $dir $archive) -DestinationPath $dir
+          $dir >> $env:GITHUB_PATH
 
       - name: You can use aulua
         run: aulua --version
 ```
+
+Windows ランナーで Bash を使用する場合は、ZIP ファイルの展開に `7z` コマンドなどを利用することもできます。
+
+```bash
+7z x archive.zip -oaulua
+```
+
+なお、ランナーにプリインストールされているコマンドは、ランナーイメージの更新によって変更される可能性があります。
